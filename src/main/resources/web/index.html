@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#202124">
+    <title>XiaoVote 管理台</title>
+    <link rel="icon" href="/assets/logo-simple.png" type="image/png">
+    <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body class="app-page">
+<div class="app">
+    <header class="topbar">
+        <a class="brand" href="#/overview">
+            <span class="brand-mark" aria-hidden="true">
+                <img class="brand-icon" src="/assets/logo-simple.png" alt="">
+            </span>
+            <span class="brand-name">XiaoVote</span>
+        </a>
+        <nav class="nav" id="nav">
+            <a href="#/overview" data-route="overview">概览</a>
+            <a href="#/votes" data-route="votes">投票管理</a>
+            <a href="#/votes/new" data-route="new">新建投票</a>
+            <a href="#/optouts" data-route="optouts">永久关闭</a>
+        </nav>
+        <div class="topbar-actions">
+            <span class="user-label" id="userLabel"></span>
+            <button class="btn btn-ghost" id="logoutBtn" type="button">退出</button>
+        </div>
+    </header>
+    <main class="main" id="view" aria-live="polite"></main>
+</div>
+<div class="modal-root" id="modalRoot"></div>
+<div class="toast-root" id="toastRoot"></div>
+<script src="/assets/app.js"></script>
+</body>
+</html>

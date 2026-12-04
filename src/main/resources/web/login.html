@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#202124">
+    <title>登录 · XiaoVote</title>
+    <link rel="icon" href="/assets/logo-simple.png" type="image/png">
+    <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body class="login-page">
+<main class="login-shell">
+    <section class="login-card">
+        <div class="login-brand">
+            <img class="login-icon" src="/assets/logo-simple.png" alt="">
+            <h1 class="login-brand-name">XiaoVote</h1>
+        </div>
+        <p class="login-subtitle">登录网页管理台</p>
+        <form class="login-form" id="loginForm" autocomplete="on">
+            <label class="field">
+                <span>用户名</span>
+                <input id="username" name="username" type="text" autocomplete="username" required autofocus>
+            </label>
+            <label class="field">
+                <span>密码</span>
+                <input id="password" name="password" type="password" autocomplete="current-password" required>
+            </label>
+            <div class="form-error" id="loginError" role="alert"></div>
+            <button class="btn btn-primary btn-block" id="loginBtn" type="submit">登录</button>
+        </form>
+        <p class="login-hint">账号密码由 config.yml 配置，默认 admin / admin</p>
+    </section>
+</main>
+<script src="/assets/login.js"></script>
+</body>
+</html>

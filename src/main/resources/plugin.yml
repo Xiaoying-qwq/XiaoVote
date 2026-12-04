@@ -1,0 +1,22 @@
+name: XiaoVote
+version: '${version}'
+main: com.xiaoying.xiaovote.XiaoVotePlugin
+api-version: '1.21'
+author: Xiaoying
+description: 服务器投票与网页管理插件
+folia-supported: true
+softdepend: [AuthMe]
+
+commands:
+  vote:
+    description: 打开投票中心
+    usage: /vote [reload|status|url]
+    aliases: [toupiao]
+
+permissions:
+  xiaovote.use:
+    description: 允许使用 /vote 打开投票中心
+    default: true
+  xiaovote.admin:
+    description: 允许使用 /vote reload/status/url
+    default: op

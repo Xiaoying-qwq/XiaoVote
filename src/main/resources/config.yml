@@ -1,0 +1,29 @@
+web:
+  enabled: true
+  host: 0.0.0.0
+  port: 7373
+  username: admin
+  password: admin
+  session-timeout-minutes: 120
+  allowed-ips: []
+
+database:
+  type: sqlite
+  sqlite:
+    file: xiaovote.db
+  mysql:
+    host: 127.0.0.1
+    port: 3306
+    database: xiaovote
+    username: root
+    password: ""
+    table-prefix: xiaovote_
+
+vote:
+  auto-popup: true
+  join-delay-ticks: 40
+  page-size: 5
+  max-options: 10
+  max-title-length: 80
+  max-body-length: 2000
+  max-option-length: 80
