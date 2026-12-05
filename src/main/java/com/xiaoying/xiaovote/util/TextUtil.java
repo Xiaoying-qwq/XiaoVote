@@ -3,6 +3,7 @@ package com.xiaoying.xiaovote.util;
 import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 
 import java.time.Instant;
 import java.time.ZoneId;
@@ -17,6 +18,7 @@ public final class TextUtil {
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.systemDefault());
     private static final DateTimeFormatter SHORT_TIME =
             DateTimeFormatter.ofPattern("MM-dd HH:mm").withZone(ZoneId.systemDefault());
+    private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.legacyAmpersand();
 
     private TextUtil() {
     }
@@ -49,11 +51,25 @@ public final class TextUtil {
     }
 
     public static List<DialogBody> plainMessages(String text, TextColor color, int width) {
+        return plainMessages(text, false, color, width);
+    }
+
+    public static List<DialogBody> plainMessages(String text, boolean colorCodes, TextColor color, int width) {
         List<DialogBody> result = new ArrayList<>();
         for (String line : lines(text)) {
-            result.add(DialogBody.plainMessage(Component.text(line, color), width));
+            result.add(DialogBody.plainMessage(text(line, colorCodes, color), width));
         }
         return result;
+    }
+
+    public static Component text(String text, boolean colorCodes, TextColor color) {
+        if (text == null) {
+            return Component.empty().color(color);
+        }
+        if (!colorCodes) {
+            return Component.text(text, color);
+        }
+        return LEGACY.deserialize(text).colorIfAbsent(color);
     }
 
     public static String bar(double percentage) {

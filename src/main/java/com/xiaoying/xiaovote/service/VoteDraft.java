@@ -10,6 +10,7 @@ public record VoteDraft(
         VoteType type,
         boolean allowAnonymous,
         boolean allowRevote,
+        boolean colorCodes,
         String redText,
         String blueText,
         Long endAt,

@@ -7,6 +7,7 @@ public record VoteSummary(
         String status,
         boolean allowAnonymous,
         boolean allowRevote,
+        boolean colorCodes,
         int optionCount,
         long createdAt,
         Long publishedAt,

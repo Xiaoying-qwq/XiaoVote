@@ -9,6 +9,7 @@ public record Vote(
         VoteType type,
         boolean allowAnonymous,
         boolean allowRevote,
+        boolean colorCodes,
         VoteStatus status,
         String redText,
         String blueText,

@@ -210,15 +210,15 @@ public final class DialogManager {
         if (error != null && !error.isBlank()) {
             body.add(DialogBody.plainMessage(Component.text(error, NamedTextColor.RED), 250));
         }
-        body.addAll(TextUtil.plainMessages(vote.body(), NamedTextColor.GRAY, 250));
+        body.addAll(TextUtil.plainMessages(vote.body(), vote.colorCodes(), NamedTextColor.GRAY, 250));
 
         if (vote.isRedBlue()) {
             body.add(DialogBody.plainMessage(
                     Component.text("红方观点", NamedTextColor.RED).decorate(TextDecoration.BOLD), 250));
-            body.addAll(TextUtil.plainMessages(vote.redText(), NamedTextColor.RED, 250));
+            body.addAll(TextUtil.plainMessages(vote.redText(), vote.colorCodes(), NamedTextColor.RED, 250));
             body.add(DialogBody.plainMessage(
                     Component.text("蓝方观点", NamedTextColor.BLUE).decorate(TextDecoration.BOLD), 250));
-            body.addAll(TextUtil.plainMessages(vote.blueText(), NamedTextColor.BLUE, 250));
+            body.addAll(TextUtil.plainMessages(vote.blueText(), vote.colorCodes(), NamedTextColor.BLUE, 250));
         }
 
         if (vote.endAt() != null) {
@@ -288,7 +288,7 @@ public final class DialogManager {
             }
         }
 
-        DialogBase base = base(Component.text(vote.title(), NamedTextColor.GOLD), body, inputs);
+        DialogBase base = base(TextUtil.text(vote.title(), vote.colorCodes(), NamedTextColor.GOLD), body, inputs);
         show(player, build(base, DialogType.multiAction(actions, null, 1)));
     }
 
@@ -501,7 +501,7 @@ public final class DialogManager {
                 Component line = Component.text(index + ". ", NamedTextColor.GRAY)
                         .append(Component.text(vote.isActive() ? "[进行中] " : "[已结束] ",
                                 vote.isActive() ? NamedTextColor.GREEN : NamedTextColor.GRAY))
-                        .append(Component.text(TextUtil.truncate(vote.title(), 24), NamedTextColor.WHITE))
+                        .append(TextUtil.text(vote.title(), vote.colorCodes(), NamedTextColor.WHITE))
                         .append(Component.text("  " + centerDate(vote), NamedTextColor.GRAY));
                 if (vote.isActive()) {
                     line = line.append(Component.text("  " + centerStatus(entry), NamedTextColor.YELLOW));
@@ -588,7 +588,7 @@ public final class DialogManager {
         Vote vote = stats.vote();
         List<DialogBody> body = new ArrayList<>();
         body.add(DialogBody.plainMessage(
-                Component.text(vote.title(), NamedTextColor.GOLD).decorate(TextDecoration.BOLD), 250));
+                TextUtil.text(vote.title(), vote.colorCodes(), NamedTextColor.GOLD).decorate(TextDecoration.BOLD), 250));
 
         String status;
         if (vote.isActive()) {

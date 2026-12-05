@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "com.xiaoying"
-version = "1.0.0"
+version = "1.1.0"
 
 repositories {
     maven("https://maven.aliyun.com/repository/public")

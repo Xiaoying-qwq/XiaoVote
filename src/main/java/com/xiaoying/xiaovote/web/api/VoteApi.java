@@ -126,6 +126,7 @@ public final class VoteApi {
                 type,
                 Boolean.TRUE.equals(request.allowAnonymous()),
                 Boolean.TRUE.equals(request.allowRevote()),
+                Boolean.TRUE.equals(request.colorCodes()),
                 request.redText(),
                 request.blueText(),
                 request.endAt(),
@@ -163,6 +164,7 @@ public final class VoteApi {
         builder.append("status,").append(csv(detail.status())).append('\n');
         builder.append("allow_anonymous,").append(detail.allowAnonymous()).append('\n');
         builder.append("allow_revote,").append(detail.allowRevote()).append('\n');
+        builder.append("color_codes,").append(detail.colorCodes()).append('\n');
         builder.append("created_at,").append(csv(detail.createdAt())).append('\n');
         builder.append("published_at,").append(csv(detail.publishedAt())).append('\n');
         builder.append("end_at,").append(csv(detail.endAt())).append('\n');

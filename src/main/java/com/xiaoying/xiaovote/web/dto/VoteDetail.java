@@ -10,6 +10,7 @@ public record VoteDetail(
         String status,
         boolean allowAnonymous,
         boolean allowRevote,
+        boolean colorCodes,
         String redText,
         String blueText,
         long createdAt,

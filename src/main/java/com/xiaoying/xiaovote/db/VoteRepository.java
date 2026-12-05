@@ -25,20 +25,21 @@ public final class VoteRepository {
 
     public long insert(Connection connection, VoteDraft draft, long now) throws SQLException {
         String sql = "INSERT INTO " + db.table("votes")
-                + " (title, body, type, allow_anonymous, allow_revote, status, red_text, blue_text, created_by, created_at, published_at, end_at, closed_at)"
-                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, NULL)";
+                + " (title, body, type, allow_anonymous, allow_revote, color_codes, status, red_text, blue_text, created_by, created_at, published_at, end_at, closed_at)"
+                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, NULL)";
         try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             statement.setString(1, draft.title());
             statement.setString(2, draft.body());
             statement.setString(3, draft.type().name());
             statement.setBoolean(4, draft.allowAnonymous());
             statement.setBoolean(5, draft.allowRevote());
-            statement.setString(6, VoteStatus.DRAFT.name());
-            statement.setString(7, draft.redText());
-            statement.setString(8, draft.blueText());
-            statement.setString(9, draft.createdBy());
-            statement.setLong(10, now);
-            setNullableLong(statement, 11, draft.endAt());
+            statement.setBoolean(6, draft.colorCodes());
+            statement.setString(7, VoteStatus.DRAFT.name());
+            statement.setString(8, draft.redText());
+            statement.setString(9, draft.blueText());
+            statement.setString(10, draft.createdBy());
+            statement.setLong(11, now);
+            setNullableLong(statement, 12, draft.endAt());
             statement.executeUpdate();
             try (ResultSet keys = statement.getGeneratedKeys()) {
                 if (keys.next()) {
@@ -119,7 +120,7 @@ public final class VoteRepository {
 
     public void updateDraft(Connection connection, long id, VoteDraft draft) throws SQLException {
         String sql = "UPDATE " + db.table("votes")
-                + " SET title = ?, body = ?, type = ?, allow_anonymous = ?, allow_revote = ?,"
+                + " SET title = ?, body = ?, type = ?, allow_anonymous = ?, allow_revote = ?, color_codes = ?,"
                 + " red_text = ?, blue_text = ?, end_at = ?"
                 + " WHERE id = ? AND status = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -128,11 +129,12 @@ public final class VoteRepository {
             statement.setString(3, draft.type().name());
             statement.setBoolean(4, draft.allowAnonymous());
             statement.setBoolean(5, draft.allowRevote());
-            statement.setString(6, draft.redText());
-            statement.setString(7, draft.blueText());
-            setNullableLong(statement, 8, draft.endAt());
-            statement.setLong(9, id);
-            statement.setString(10, VoteStatus.DRAFT.name());
+            statement.setBoolean(6, draft.colorCodes());
+            statement.setString(7, draft.redText());
+            statement.setString(8, draft.blueText());
+            setNullableLong(statement, 9, draft.endAt());
+            statement.setLong(10, id);
+            statement.setString(11, VoteStatus.DRAFT.name());
             statement.executeUpdate();
         }
         try (PreparedStatement statement = connection.prepareStatement(
@@ -246,6 +248,7 @@ public final class VoteRepository {
                 VoteType.from(resultSet.getString("type")),
                 resultSet.getBoolean("allow_anonymous"),
                 resultSet.getBoolean("allow_revote"),
+                resultSet.getBoolean("color_codes"),
                 VoteStatus.parse(resultSet.getString("status")),
                 resultSet.getString("red_text"),
                 resultSet.getString("blue_text"),

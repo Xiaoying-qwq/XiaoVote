@@ -300,7 +300,7 @@ public final class VoteService {
         }
 
         return new VoteDraft(title, body, draft.type(), draft.allowAnonymous(), draft.allowRevote(),
-                redText, blueText, draft.endAt(), options, draft.createdBy());
+                draft.colorCodes(), redText, blueText, draft.endAt(), options, draft.createdBy());
     }
 
     private List<String> optionsFor(VoteDraft draft) {

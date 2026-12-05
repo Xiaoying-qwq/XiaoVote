@@ -7,7 +7,8 @@
         votes: [],
         filter: 'all',
         currentVote: null,
-        editor: null
+        editor: null,
+        activeField: null
     };
 
     const view = document.getElementById('view');
@@ -28,6 +29,163 @@
             '"': '&quot;',
             "'": '&#39;'
         }[ch]));
+    }
+
+    const MC_COLORS = {
+        '0': '#000000',
+        '1': '#0000aa',
+        '2': '#00aa00',
+        '3': '#00aaaa',
+        '4': '#aa0000',
+        '5': '#aa00aa',
+        '6': '#ffaa00',
+        '7': '#aaaaaa',
+        '8': '#555555',
+        '9': '#5555ff',
+        'a': '#55ff55',
+        'b': '#55ffff',
+        'c': '#ff5555',
+        'd': '#ff55ff',
+        'e': '#ffff55',
+        'f': '#ffffff'
+    };
+
+    const MC_COLOR_NAMES = {
+        '0': '黑色',
+        '1': '深蓝色',
+        '2': '深绿色',
+        '3': '深青色',
+        '4': '深红色',
+        '5': '深紫色',
+        '6': '金色',
+        '7': '灰色',
+        '8': '深灰色',
+        '9': '蓝色',
+        'a': '绿色',
+        'b': '青色',
+        'c': '红色',
+        'd': '粉色',
+        'e': '黄色',
+        'f': '白色'
+    };
+
+    const MC_FORMATS = [
+        ['l', '粗体', 'B'],
+        ['o', '斜体', 'I'],
+        ['n', '下划线', 'U'],
+        ['m', '删除线', 'S'],
+        ['k', '乱码', '?'],
+        ['r', '重置', 'R']
+    ];
+
+    const MC_MAGIC_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#$%&?@';
+
+    function scramble(value) {
+        return Array.from(value).map(ch => {
+            if (ch === ' ' || ch === '\n' || ch === '\t') {
+                return ch;
+            }
+            return MC_MAGIC_CHARS[Math.floor(Math.random() * MC_MAGIC_CHARS.length)];
+        }).join('');
+    }
+
+    function formatMinecraft(value, useColor, defaultColor = '#e8eaed') {
+        const raw = String(value ?? '');
+        if (!useColor) {
+            return escapeHtml(raw);
+        }
+        let color = defaultColor;
+        let bold = false;
+        let italic = false;
+        let underline = false;
+        let strike = false;
+        let magic = false;
+        let buffer = '';
+        let output = '';
+
+        const flush = () => {
+            if (!buffer) {
+                return;
+            }
+            const text = escapeHtml(magic ? scramble(buffer) : buffer);
+            const styles = [`color:${color}`];
+            if (bold) {
+                styles.push('font-weight:700');
+            }
+            if (italic) {
+                styles.push('font-style:italic');
+            }
+            const decorations = [];
+            if (underline) {
+                decorations.push('underline');
+            }
+            if (strike) {
+                decorations.push('line-through');
+            }
+            if (decorations.length) {
+                styles.push(`text-decoration:${decorations.join(' ')}`);
+            }
+            output += `<span style="${styles.join(';')}">${text}</span>`;
+            buffer = '';
+        };
+
+        for (let i = 0; i < raw.length; i++) {
+            const ch = raw[i];
+            if (ch === '&' && i + 1 < raw.length) {
+                const code = raw[i + 1].toLowerCase();
+                if (MC_COLORS[code] || 'klmnor'.includes(code)) {
+                    flush();
+                    if (MC_COLORS[code]) {
+                        color = MC_COLORS[code];
+                        bold = false;
+                        italic = false;
+                        underline = false;
+                        strike = false;
+                        magic = false;
+                    } else if (code === 'r') {
+                        color = '#ffffff';
+                        bold = false;
+                        italic = false;
+                        underline = false;
+                        strike = false;
+                        magic = false;
+                    } else if (code === 'l') {
+                        bold = true;
+                    } else if (code === 'o') {
+                        italic = true;
+                    } else if (code === 'n') {
+                        underline = true;
+                    } else if (code === 'm') {
+                        strike = true;
+                    } else if (code === 'k') {
+                        magic = true;
+                    }
+                    i++;
+                    continue;
+                }
+            }
+            buffer += ch;
+        }
+        flush();
+        return output;
+    }
+
+    function formatVoteText(value, colorCodes, defaultColor = '#e8eaed') {
+        return formatMinecraft(value, Boolean(colorCodes), defaultColor);
+    }
+
+    function colorSwatchesHtml() {
+        return Object.entries(MC_COLORS).map(([code, color]) => `
+            <button type="button" class="color-swatch" data-code="&${code}"
+                    style="--swatch:${color}"
+                    title="${MC_COLOR_NAMES[code]} (&${code})"
+                    aria-label="${MC_COLOR_NAMES[code]}"></button>`).join('');
+    }
+
+    function colorFormatsHtml() {
+        return MC_FORMATS.map(([code, label, icon]) => `
+            <button type="button" class="color-format-btn" data-code="&${code}"
+                    title="${label} (&${code})">${icon} ${label}</button>`).join('');
     }
 
     function fmtDate(ms) {
@@ -403,7 +561,7 @@
                     <tbody>
                     ${votes.map(vote => `
                         <tr>
-                            <td><a class="title-link" href="#/votes/${vote.id}">${escapeHtml(vote.title)}</a></td>
+                            <td><a class="title-link" href="#/votes/${vote.id}">${formatVoteText(vote.title, vote.colorCodes, '#e8eaed')}</a></td>
                             <td class="muted">${typeLabel(vote.type)}</td>
                             <td>${statusChip(vote.status)}</td>
                             <td>${vote.participants}</td>
@@ -490,7 +648,7 @@
                         actions.push(`<button class="btn btn-sm btn-danger" type="button" data-action="delete" data-id="${vote.id}">删除</button>`);
                         return `
                             <tr>
-                                <td><a class="title-link" href="#/votes/${vote.id}">${escapeHtml(vote.title)}</a></td>
+                                <td><a class="title-link" href="#/votes/${vote.id}">${formatVoteText(vote.title, vote.colorCodes, '#e8eaed')}</a></td>
                                 <td class="muted">${typeLabel(vote.type)}</td>
                                 <td>${statusChip(vote.status)}</td>
                                 <td class="muted">${date}</td>
@@ -639,6 +797,7 @@
             multi: false,
             allowAnonymous: false,
             allowRevote: false,
+            colorCodes: false,
             deadlineEnabled: false,
             endAt: null
         };
@@ -659,6 +818,7 @@
             multi: vote.type === 'MULTI',
             allowAnonymous: Boolean(vote.allowAnonymous),
             allowRevote: Boolean(vote.allowRevote),
+            colorCodes: Boolean(vote.colorCodes),
             deadlineEnabled: vote.endAt !== null && vote.endAt !== undefined,
             endAt: vote.endAt
         };
@@ -813,6 +973,26 @@
                             <span>投票正文</span>
                             <textarea id="body" maxlength="2000" placeholder="填写投票说明">${escapeHtml(editor.body)}</textarea>
                         </label>
+                        <div class="color-editor">
+                            <div class="color-editor-head">
+                                <div>
+                                    <h2 class="section-title">标题和正文颜色</h2>
+                                    <p class="section-desc">开启后可以使用 &amp; 颜色代码，玩家端会按代码显示颜色、粗体、斜体、下划线、删除线和乱码。</p>
+                                </div>
+                                <button class="btn ${editor.colorCodes ? 'btn-primary' : 'btn-tonal'}" type="button"
+                                        id="colorModeToggle" aria-pressed="${editor.colorCodes}">
+                                    颜色代码：${editor.colorCodes ? '开启' : '关闭'}
+                                </button>
+                            </div>
+                            <div class="color-tools" id="colorTools" ${editor.colorCodes ? '' : 'hidden'}>
+                                <div class="color-tool-label">颜色</div>
+                                <div class="color-swatches">${colorSwatchesHtml()}</div>
+                                <div class="color-tool-label">格式</div>
+                                <div class="color-formats">${colorFormatsHtml()}</div>
+                                <p class="field-hint">先点击标题、正文或红蓝观点输入框，再点击代码，会插入到光标位置。</p>
+                            </div>
+                            <div class="vote-preview" id="votePreview"></div>
+                        </div>
                     </div>
                     ${editor.type === 'RED_BLUE' ? redBlueFields : normalOptions}
                     <div class="section">
@@ -933,6 +1113,109 @@
                 openReview();
             });
         }
+
+        bindColorEditor();
+    }
+
+    function bindColorEditor() {
+        const toggle = document.getElementById('colorModeToggle');
+        if (toggle) {
+            toggle.addEventListener('click', () => {
+                if (!state.editor) {
+                    return;
+                }
+                state.editor.colorCodes = !state.editor.colorCodes;
+                updateEditorColorUI();
+            });
+        }
+
+        const tools = document.getElementById('colorTools');
+        if (tools) {
+            tools.addEventListener('mousedown', event => {
+                if (event.target.closest('[data-code]')) {
+                    event.preventDefault();
+                }
+            });
+            tools.addEventListener('click', event => {
+                const button = event.target.closest('[data-code]');
+                if (button) {
+                    insertColorCode(button.dataset.code);
+                }
+            });
+        }
+
+        ['title', 'body', 'redText', 'blueText'].forEach(id => {
+            const field = document.getElementById(id);
+            if (!field) {
+                return;
+            }
+            field.addEventListener('focus', () => {
+                state.activeField = field;
+            });
+            field.addEventListener('input', updateVotePreview);
+        });
+
+        state.activeField = document.getElementById('title');
+        updateEditorColorUI();
+    }
+
+    function updateEditorColorUI() {
+        const editor = state.editor;
+        if (!editor) {
+            return;
+        }
+        const tools = document.getElementById('colorTools');
+        const toggle = document.getElementById('colorModeToggle');
+        if (tools) {
+            tools.hidden = !editor.colorCodes;
+        }
+        if (toggle) {
+            toggle.textContent = `颜色代码：${editor.colorCodes ? '开启' : '关闭'}`;
+            toggle.setAttribute('aria-pressed', String(editor.colorCodes));
+            toggle.classList.toggle('btn-primary', editor.colorCodes);
+            toggle.classList.toggle('btn-tonal', !editor.colorCodes);
+        }
+        updateVotePreview();
+    }
+
+    function updateVotePreview() {
+        const editor = state.editor;
+        const preview = document.getElementById('votePreview');
+        if (!editor || !preview) {
+            return;
+        }
+        const titleField = document.getElementById('title');
+        const bodyField = document.getElementById('body');
+        const title = titleField ? titleField.value : editor.title;
+        const body = bodyField ? bodyField.value : editor.body;
+        const titleHtml = title
+            ? formatMinecraft(title, editor.colorCodes, '#ffaa00')
+            : '<span class="preview-placeholder">投票标题预览</span>';
+        const bodyHtml = body
+            ? formatMinecraft(body, editor.colorCodes, '#aaaaaa')
+            : '<span class="preview-placeholder">投票正文预览</span>';
+        preview.innerHTML = `<div class="vote-preview-title">${titleHtml}</div><div class="vote-preview-body">${bodyHtml}</div>`;
+    }
+
+    function insertColorCode(code) {
+        if (!code) {
+            return;
+        }
+        let field = state.activeField;
+        if (!field || !document.body.contains(field)) {
+            field = document.getElementById('title');
+        }
+        if (!field) {
+            return;
+        }
+        const start = field.selectionStart ?? field.value.length;
+        const end = field.selectionEnd ?? field.value.length;
+        field.value = field.value.slice(0, start) + code + field.value.slice(end);
+        const cursor = start + code.length;
+        field.focus();
+        field.setSelectionRange(cursor, cursor);
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        updateVotePreview();
     }
 
     function collectEditor() {
@@ -1044,8 +1327,8 @@
         const deadlineText = editor.deadlineEnabled ? fmtDate(editor.endAt) : '不设置';
 
         const optionsBlock = isRedBlue
-            ? `<div class="review-row"><div class="review-label">红方</div><div class="review-value">${escapeHtml(editor.redText)}</div></div>
-               <div class="review-row"><div class="review-label">蓝方</div><div class="review-value">${escapeHtml(editor.blueText)}</div></div>`
+            ? `<div class="review-row"><div class="review-label">红方</div><div class="review-value">${formatMinecraft(editor.redText, editor.colorCodes, '#f28b82')}</div></div>
+               <div class="review-row"><div class="review-label">蓝方</div><div class="review-value">${formatMinecraft(editor.blueText, editor.colorCodes, '#8ab4f8')}</div></div>`
             : `<div class="review-row"><div class="review-label">选项</div><div class="review-value">
                     <ul class="check-list">${editor.options.map(option => `<li>${escapeHtml(option)}</li>`).join('')}</ul>
                </div></div>`;
@@ -1053,9 +1336,10 @@
         const content = `
             <div class="review-block">
                 <div class="review-row"><div class="review-label">类型</div><div class="review-value">${typeText}</div></div>
-                <div class="review-row"><div class="review-label">标题</div><div class="review-value">${escapeHtml(editor.title)}</div></div>
-                <div class="review-row"><div class="review-label">正文</div><div class="review-value">${escapeHtml(editor.body)}</div></div>
+                <div class="review-row"><div class="review-label">标题</div><div class="review-value">${formatMinecraft(editor.title, editor.colorCodes, '#ffaa00')}</div></div>
+                <div class="review-row"><div class="review-label">正文</div><div class="review-value">${formatMinecraft(editor.body, editor.colorCodes, '#aaaaaa')}</div></div>
                 ${optionsBlock}
+                <div class="review-row"><div class="review-label">颜色代码</div><div class="review-value">${editor.colorCodes ? '开启' : '关闭'}</div></div>
                 <div class="review-row"><div class="review-label">匿名</div><div class="review-value">${editor.allowAnonymous ? '允许' : '不允许'}</div></div>
                 <div class="review-row"><div class="review-label">改票</div><div class="review-value">${editor.allowRevote ? '允许' : '不允许'}</div></div>
                 <div class="review-row"><div class="review-label">截止</div><div class="review-value">${deadlineText}</div></div>
@@ -1098,6 +1382,7 @@
             blueText: editor.type === 'RED_BLUE' ? editor.blueText : null,
             allowAnonymous: Boolean(editor.allowAnonymous),
             allowRevote: Boolean(editor.allowRevote),
+            colorCodes: Boolean(editor.colorCodes),
             endAt: editor.deadlineEnabled ? editor.endAt : null
         };
         if (editor.mode === 'edit') {
@@ -1130,18 +1415,18 @@
             const viewpoints = vote.type === 'RED_BLUE'
                 ? `<div class="viewpoint viewpoint-red">
                         <div class="viewpoint-title">红方观点</div>
-                        <div>${escapeHtml(vote.redText || '')}</div>
+                        <div>${formatVoteText(vote.redText || '', vote.colorCodes, '#f28b82')}</div>
                    </div>
                    <div class="viewpoint viewpoint-blue">
                         <div class="viewpoint-title">蓝方观点</div>
-                        <div>${escapeHtml(vote.blueText || '')}</div>
+                        <div>${formatVoteText(vote.blueText || '', vote.colorCodes, '#8ab4f8')}</div>
                    </div>`
                 : '';
 
             view.innerHTML = `
                 <div class="page-head">
                     <div>
-                        <h1>${escapeHtml(vote.title)}</h1>
+                        <h1>${formatVoteText(vote.title, vote.colorCodes, '#ffaa00')}</h1>
                         <div class="hero-chips">
                             ${statusChip(vote.status)}
                             <span class="chip chip-neutral">${typeLabel(vote.type)}</span>
@@ -1155,7 +1440,7 @@
                     <div>
                         <section class="card">
                             <div class="card-head"><h2>投票内容</h2></div>
-                            <p class="content-pre">${escapeHtml(vote.body)}</p>
+                            <p class="content-pre">${formatVoteText(vote.body, vote.colorCodes, '#aaaaaa')}</p>
                             ${viewpoints}
                             <div class="stat-bars">${optionBars(vote)}</div>
                             ${vote.type === 'MULTI' ? '<p class="bar-meta">多选票数可能大于参与人数。</p>' : ''}

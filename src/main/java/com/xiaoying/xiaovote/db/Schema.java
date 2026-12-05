@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public final class Schema {
 
@@ -29,6 +30,7 @@ public final class Schema {
                         type VARCHAR(16) NOT NULL,
                         allow_anonymous TINYINT(1) NOT NULL DEFAULT 0,
                         allow_revote TINYINT(1) NOT NULL DEFAULT 0,
+                        color_codes TINYINT(1) NOT NULL DEFAULT 0,
                         status VARCHAR(16) NOT NULL,
                         red_text TEXT NULL,
                         blue_text TEXT NULL,
@@ -107,6 +109,7 @@ public final class Schema {
                         type TEXT NOT NULL,
                         allow_anonymous INTEGER NOT NULL DEFAULT 0,
                         allow_revote INTEGER NOT NULL DEFAULT 0,
+                        color_codes INTEGER NOT NULL DEFAULT 0,
                         status TEXT NOT NULL,
                         red_text TEXT,
                         blue_text TEXT,
@@ -178,6 +181,20 @@ public final class Schema {
         try (Statement statement = connection.createStatement()) {
             for (String sql : statements) {
                 statement.execute(sql);
+            }
+        }
+        ensureColorCodesColumn(connection, mysql, votes);
+    }
+
+    private static void ensureColorCodesColumn(Connection connection, boolean mysql, String votes) throws SQLException {
+        String sql = "ALTER TABLE " + votes + " ADD COLUMN color_codes "
+                + (mysql ? "TINYINT(1) NOT NULL DEFAULT 0" : "INTEGER NOT NULL DEFAULT 0");
+        try (Statement statement = connection.createStatement()) {
+            statement.execute(sql);
+        } catch (SQLException e) {
+            String message = e.getMessage();
+            if (message == null || !message.toLowerCase(Locale.ROOT).contains("duplicate column")) {
+                throw e;
             }
         }
     }

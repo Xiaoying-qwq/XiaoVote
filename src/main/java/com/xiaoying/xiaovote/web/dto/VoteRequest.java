@@ -11,6 +11,7 @@ public record VoteRequest(
         String blueText,
         Boolean allowAnonymous,
         Boolean allowRevote,
+        Boolean colorCodes,
         Long endAt
 ) {
 
